@@ -18,8 +18,10 @@ conversion handles each piece of Quarto syntax the homepage uses:
   still carries a play button. `docs/images/build_video_thumbnail.py` makes
   it.
 - A ```` ```{=html} ```` block becomes its HTML, centered and between Vale
-  markers. Image paths become relative to the repository root, and each
-  `width` and `height` scales by `HTML_SCALE`. A `<picture>` becomes its
+  markers. Image paths become relative to the repository root, `style`
+  attributes go, and each `width` and `height` scales by `HTML_SCALE`. GitHub
+  keeps part of a `style`, and the site's `width: 100%` overrode the `width`
+  attribute. A `<picture>` becomes its
   `<img>`: GitHub wraps a picture in an element that stretches the image to
   the full column, whatever its `width` says.
 - A link to a page of the site becomes its published URL. A link to any other
@@ -57,9 +59,10 @@ HEADER = f"""\
 [Docs]({SITE_URL}) | [Quickstart]({SITE_URL}quickstart.html) | [Tutorial]({SITE_URL}tutorials/pergamino.html)
 """
 
-#: GitHub drops the `style` attributes that size the homepage figure, and
-#: shows an image at its `width` and `height` attributes instead. The README
-#: scales those by this factor, which shows the 600 px city grid at 420 px.
+#: The README drops the `style` attributes that size the homepage figure, and
+#: GitHub shows an image at its `width` and `height` attributes instead. The
+#: README scales those by this factor, which shows the 600 px city grid at
+#: 420 px.
 HTML_SCALE = 0.7
 
 NOTICE = (
@@ -80,6 +83,7 @@ _LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 _HTML_PATH = re.compile(r'\b(src|srcset)="([^"]+)"')
 _HTML_SIZE = re.compile(r'\b(width|height)="(\d+)"')
 _PICTURE = re.compile(r"<picture>.*?(<img\b[^>]*>).*?</picture>", re.DOTALL)
+_STYLE = re.compile(r'\s+style="[^"]*"')
 _LEFTOVER = ("{{<", "{=", ":::")
 
 
@@ -134,6 +138,9 @@ def _raw_html(match: re.Match[str]) -> str:
     an `alt` that the source never puts in front of it.
     """
     html = _PICTURE.sub(r"\1", match.group(1))
+    # The site's CSS sizes the figure, and GitHub would keep its `width: 100%`
+    # over the `width` attribute.
+    html = _STYLE.sub("", html)
     html = _HTML_PATH.sub(
         lambda m: f'{m.group(1)}="{site_target(m.group(2), image=True)}"',
         html,

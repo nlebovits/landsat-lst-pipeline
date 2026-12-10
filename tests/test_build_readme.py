@@ -106,10 +106,15 @@ def test_a_picture_becomes_its_img_on_github():
 
 
 def test_a_raw_html_image_shows_smaller_on_github():
-    html = '<img src="images/a.webp" width="600" height="600">\n'
+    """GitHub keeps a `width: 100%` style over the `width` attribute."""
+    html = (
+        '<img src="images/a.webp" width="600" height="600"\n'
+        '  style="width: 100%; height: auto;">\n'
+    )
     readme = build.convert(page(f"```{{=html}}\n{html}```\n"))
     side = round(600 * build.HTML_SCALE)
-    assert f'width="{side}" height="{side}"' in readme
+    assert f'width="{side}" height="{side}">' in readme
+    assert "style=" not in readme
 
 
 def test_quarto_attributes_leave_headings_and_images():

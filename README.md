@@ -19,9 +19,8 @@ This repository contains processing code and metadata for scene-normalized 95th-
 
 <!-- vale off -->
 <div align="center">
-<figure class="figure" style="width: 49%; margin: 1.5rem auto;">
+<figure class="figure">
 <img src="docs/images/city_grid.webp" width="420" height="420"
-    style="width: 100%; height: auto; display: block;"
     alt="Grid of 9 city maps of 95th-percentile land surface temperature. Each map cycles through five of 45 cities on six continents, on one shared color scale.">
 </figure>
 </div>

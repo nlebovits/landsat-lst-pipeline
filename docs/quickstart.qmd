@@ -89,21 +89,6 @@ ax.set_aspect(1 / math.cos(math.radians(lst.y.mean().item())))
 plt.show()
 ```
 
-Use these values to compare areas within one city. A pixel's value is not the
+Use the map to compare areas within one city. A pixel's value is not the
 unmodified 95th percentile of observed temperature, as the
 [methods](/about/methods.qmd) page explains.
-
-### Next steps
-
-- Follow the [Pergamino tutorial](/tutorials/pergamino.qmd). It combines the
-  composite with tree canopy and building data for one city.
-- Read the [methods](/about/methods.qmd) to learn how scene normalization and
-  feathering change the values.
-- Check the [intended use](/about/intended-use.qmd) before you base a decision
-  on the data.
-- Read the [philosophy](/about/philosophy.qmd) behind a fit-for-purpose
-  dataset.
-- List every tile from the
-  [item mirror](https://data.source.coop/nlebovits/landsat-lst/lst-p95-2021-2025/items.parquet),
-  or browse the
-  [STAC collection](https://data.source.coop/nlebovits/landsat-lst/lst-p95-2021-2025/collection.json).

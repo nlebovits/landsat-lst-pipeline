@@ -233,6 +233,17 @@ hooks = [
     pass_filenames = false,
   },
 
+  # README.md is the docs homepage converted for GitHub. This fails when it
+  # differs from what the script writes, and the message says what to run.
+  {
+    id = "readme",
+    name = "README.md matches the docs homepage",
+    entry = "python3 .github/scripts/build_readme.py --check",
+    language = "system",
+    files = "^(README\\.md|docs/index\\.qmd|docs/_readme/.*\\.md|\\.github/scripts/build_readme\\.py)$",
+    pass_filenames = false,
+  },
+
   # Action references. GitHub resolves `uses: owner/repo@ref` only when a job
   # starts, so a ref that names nothing passes every other check. On pre-push
   # because it asks github.com for each repository's refs.

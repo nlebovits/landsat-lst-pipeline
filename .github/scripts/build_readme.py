@@ -1,0 +1,180 @@
+"""Build README.md from the docs homepage.
+
+    python3 .github/scripts/build_readme.py          # write README.md
+    python3 .github/scripts/build_readme.py --check  # fail if README.md is stale
+
+README.md is `docs/index.qmd` converted for GitHub, under a header of badges
+and three links into the docs. Edit the homepage, or `HEADER` below, and run
+this script. Never edit README.md by hand: the pre-commit hook and
+`tests/test_build_readme.py` fail when it differs from what this script writes.
+
+GitHub renders Markdown and a subset of HTML, and runs none of Quarto. The
+conversion handles each piece of Quarto syntax the homepage uses:
+
+- `{{< include path >}}` becomes the included file. A level-1 heading that
+  repeats the page title goes, as `docs/_drop_title.lua` removes it on the site.
+- `{{< video url title="..." >}}` becomes the YouTube thumbnail, linked to the
+  video. GitHub embeds no players.
+- A ```` ```{=html} ```` block becomes its HTML, with image paths made relative
+  to the repository root, between Vale markers.
+- A link to a page of the site becomes its published URL. A link to any other
+  file under `docs/` becomes a path from the repository root.
+- A `{...}` attribute block after a heading goes, and an image's `fig-alt`
+  becomes its alt text.
+
+Any other Quarto syntax stops the build. Add a rule here rather than publish
+syntax that GitHub prints as text.
+
+It uses only the standard library.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / "docs"
+SOURCE = DOCS / "index.qmd"
+README = ROOT / "README.md"
+
+SITE_URL = "https://nlebovits.github.io/landsat-lst-pipeline/"
+REPO_URL = "https://github.com/nlebovits/landsat-lst-pipeline"
+
+#: Everything README.md carries that the homepage does not: badges, then one
+#: line of links into the docs.
+HEADER = f"""\
+[![CI]({REPO_URL}/actions/workflows/ci.yml/badge.svg)]({REPO_URL}/actions/workflows/ci.yml)
+[![Docs]({REPO_URL}/actions/workflows/docs.yml/badge.svg)]({REPO_URL}/actions/workflows/docs.yml)
+[![Code license: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](./LICENSE)
+[![Data license: CC0-1.0](https://img.shields.io/badge/data-CC0--1.0-lightgrey.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
+[![Docs license: CC-BY-4.0](https://img.shields.io/badge/docs-CC--BY--4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
+[![Data on Source Cooperative](https://img.shields.io/badge/data-Source%20Cooperative-orange.svg)](https://source.coop/nlebovits/landsat-lst)
+
+[Docs]({SITE_URL}) | [Quickstart]({SITE_URL}quickstart.html) | [Tutorial]({SITE_URL}tutorials/pergamino.html)
+"""
+
+NOTICE = (
+    "<!-- Generated from docs/index.qmd by .github/scripts/build_readme.py. "
+    "Edit those and run the script. -->"
+)
+
+_FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+_TITLE = re.compile(r"^title:\s*(.+?)\s*$", re.MULTILINE)
+_RAW_HTML = re.compile(r"^```\{=html\}\n(.*?)^```\n", re.DOTALL | re.MULTILINE)
+_INCLUDE = re.compile(r"^\{\{< include (\S+) >\}\}$", re.MULTILINE)
+_VIDEO = re.compile(r'^\{\{< video (\S+?)(?: title="([^"]*)")? >\}\}$', re.MULTILINE)
+_YOUTUBE_ID = re.compile(r"(?:youtube\.com/watch\?v=|youtu\.be/)([\w-]{11})")
+_HEADING_ATTRS = re.compile(r"^(#{1,6} .*?)\s*\{[^}\n]*\}$", re.MULTILINE)
+_IMAGE_ATTRS = re.compile(r"(!\[)([^\]]*)(\]\([^)\s]+\))\{([^}\n]*)\}")
+_FIG_ALT = re.compile(r'fig-alt="([^"]*)"')
+_LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
+_HTML_PATH = re.compile(r'\b(src|srcset)="([^"]+)"')
+_LEFTOVER = ("{{<", "{=", ":::")
+
+
+def title_of(front_matter: str) -> str:
+    match = _TITLE.search(front_matter)
+    if not match:
+        raise ValueError(f"{SOURCE.relative_to(ROOT)} has no title")
+    return match.group(1).strip("\"'")
+
+
+def site_target(target: str, image: bool) -> str:
+    """Where a link the site resolves under `docs/` points from README.md."""
+    if "://" in target or target.startswith(("#", "mailto:", "./")):
+        return target
+    path, hash_, fragment = target.lstrip("/").partition("#")
+    anchor = f"{hash_}{fragment}"
+    if not image and path.endswith(".qmd"):
+        page = path.removesuffix(".qmd")
+        if page == "index" or page.endswith("/index"):
+            return f"{SITE_URL}{page.removesuffix('index')}{anchor}"
+        return f"{SITE_URL}{page}.html{anchor}"
+    return f"docs/{path}{anchor}"
+
+
+def _include(match: re.Match[str]) -> str:
+    return (DOCS / match.group(1).lstrip("/")).read_text(encoding="utf-8").strip()
+
+
+def _video(match: re.Match[str]) -> str:
+    url, title = match.group(1), match.group(2) or "Video"
+    found = _YOUTUBE_ID.search(url)
+    if not found:
+        raise ValueError(f"only YouTube videos convert for GitHub, not {url}")
+    thumbnail = f"https://img.youtube.com/vi/{found.group(1)}/hqdefault.jpg"
+    return f"[![{title}]({thumbnail})]({url})"
+
+
+def _raw_html(match: re.Match[str]) -> str:
+    """The block's HTML, between Vale markers.
+
+    Vale skips a fenced block in the homepage source, and the markers keep it
+    skipping the same HTML here. Without them it reads attribute text such as
+    an `alt` that the source never puts in front of it.
+    """
+    html = _HTML_PATH.sub(
+        lambda m: f'{m.group(1)}="{site_target(m.group(2), image=True)}"',
+        match.group(1),
+    )
+    return f"<!-- vale off -->\n{html}<!-- vale on -->\n"
+
+
+def _image_attrs(match: re.Match[str]) -> str:
+    alt = _FIG_ALT.search(match.group(4))
+    return f"{match.group(1)}{alt.group(1) if alt else match.group(2)}{match.group(3)}"
+
+
+def _link(match: re.Match[str]) -> str:
+    bang, text, target = match.groups()
+    return f"{bang}[{text}]({site_target(target, image=bool(bang))})"
+
+
+def convert(source: str) -> str:
+    """README.md's text for one homepage source."""
+    front = _FRONT_MATTER.match(source)
+    if not front:
+        raise ValueError(f"{SOURCE.relative_to(ROOT)} has no front matter")
+    title = title_of(front.group(1))
+    body = source[front.end() :]
+    body = _RAW_HTML.sub(_raw_html, body)
+    body = _INCLUDE.sub(_include, body)
+    body = _VIDEO.sub(_video, body)
+    body = _HEADING_ATTRS.sub(r"\1", body)
+    body = re.sub(rf"^# {re.escape(title)}\n+", "", body, flags=re.MULTILINE)
+    body = _IMAGE_ATTRS.sub(_image_attrs, body)
+    body = _LINK.sub(_link, body)
+    for marker in _LEFTOVER:
+        if marker in body:
+            line = next(line for line in body.splitlines() if marker in line)
+            raise ValueError(f"no GitHub form for this Quarto syntax: {line!r}")
+    return f"{NOTICE}\n\n# {title}\n\n{HEADER}\n{body.strip()}\n"
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--check", action="store_true", help="fail if README.md is stale"
+    )
+    args = parser.parse_args(argv)
+    built = convert(SOURCE.read_text(encoding="utf-8"))
+    current = README.read_text(encoding="utf-8") if README.exists() else ""
+    if args.check:
+        if current != built:
+            print(
+                "README.md differs from docs/index.qmd. Run "
+                "'python3 .github/scripts/build_readme.py' and commit README.md."
+            )
+            return 1
+        return 0
+    if current != built:
+        README.write_text(built, encoding="utf-8")
+        print("Wrote README.md.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

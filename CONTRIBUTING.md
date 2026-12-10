@@ -52,7 +52,7 @@ python3 .github/scripts/check_links.py
 python3 .github/scripts/check_links.py --site docs/_site
 ```
 
-If Vale flags a passage, check the writing rules in [`docs/PROSE.md`](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/docs/PROSE.md). If Quarto reruns a notebook while rendering the site, commit the updated outputs under `docs/_freeze/` with your change. CI uses those saved outputs to build the site.
+If Vale flags a passage, check the writing rules in [`docs/PROSE.md`](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/docs/PROSE.md). If Quarto reruns a notebook while rendering the site, commit the updated outputs under `docs/_freeze/` with your change. CI uses those saved outputs to build the site. `README.md` is generated from the docs homepage, `docs/index.qmd`. After you change the homepage, run `python3 .github/scripts/build_readme.py` and commit both files.
 
 ## Open a pull request
 

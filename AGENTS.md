@@ -238,6 +238,10 @@ and `docs/conformance.md` stay repository documents and never become pages.
   authors' words. Never edit the words in those files: the catalog README is
   built from the same partials, and Vale skips them on purpose. Change the
   wording only when the authors ask, in the partial itself.
+- `README.md` is generated. `.github/scripts/build_readme.py` converts
+  `docs/index.qmd` for GitHub and adds the badges and docs links in its
+  `HEADER`. Edit the homepage or the script, then run the script. A
+  pre-commit hook and `tests/test_build_readme.py` fail on a stale README.
 - `docs/_headings.lua` fits an included file's headings under the page title.
   `about/_metadata.yml` and `contribute/_metadata.yml` apply it.
 - Render with `uv sync --group docs` and then

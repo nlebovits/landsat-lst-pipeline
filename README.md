@@ -22,13 +22,13 @@ This repository contains processing code and metadata for scene-normalized 95th-
 <!-- vale on -->
 
 <!-- vale off -->
-<figure class="figure" style="width: 65%; margin: 1.5rem auto;">
+<figure class="figure" style="width: 49%; margin: 1.5rem auto;">
 <picture>
   <!-- Visitors who ask for reduced motion get the still first frame. -->
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/city_grid.jpg">
-  <img src="docs/images/city_grid.webp" width="802" height="802"
+  <img src="docs/images/city_grid.webp" width="600" height="600"
     style="width: 100%; height: auto; display: block;"
-    alt="Grid of 16 city maps of 95th-percentile land surface temperature. Each map cycles through three of 48 cities on six continents, on one shared color scale.">
+    alt="Grid of 9 city maps of 95th-percentile land surface temperature. Each map cycles through five of 45 cities on six continents, on one shared color scale.">
 </picture>
 </figure>
 <!-- vale on -->

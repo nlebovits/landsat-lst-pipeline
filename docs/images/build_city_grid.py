@@ -1,7 +1,7 @@
 """Build docs/images/city_grid.webp and its poster, the animation on the homepage.
 
-The animation is a 4 by 4 grid of city crops, and each cell cycles through
-three cities. One cell at a time switches to its next city. Every cell uses one
+The animation is a 3 by 3 grid of city crops, and each cell cycles through
+five cities. One cell at a time switches to its next city. Every cell uses one
 color scale, stretched from the 2nd to the 98th percentile of all the crops.
 Water and other nodata pixels take a flat gray.
 
@@ -74,7 +74,6 @@ CITIES: dict[str, tuple[float, float]] = {
     "Addis Ababa": (9.03, 38.74),
     "Khartoum": (15.59, 32.53),
     "Bamako": (12.64, -8.00),
-    "Kano": (12.00, 8.52),
     "Delhi": (28.61, 77.21),
     "Mumbai": (19.07, 72.88),
     "Dhaka": (23.81, 90.41),
@@ -91,7 +90,6 @@ CITIES: dict[str, tuple[float, float]] = {
     "Jakarta": (-6.20, 106.85),
     "Manila": (14.62, 121.02),
     "Tashkent": (41.30, 69.24),
-    "Lahore": (31.55, 74.34),
     "London": (51.51, -0.13),
     "Paris": (48.86, 2.35),
     "Madrid": (40.42, -3.70),
@@ -112,15 +110,15 @@ CITIES: dict[str, tuple[float, float]] = {
     "Santiago": (-33.45, -70.67),
     "Córdoba": (-31.42, -64.18),
     "Sydney": (-33.87, 151.10),
-    "Perth": (-31.95, 115.86),
 }
 
-GRID = 4
-PER_CELL = 3
+GRID = 3
+PER_CELL = 5
 PAD = 0.1
 MAX_CROP_KM = 50.0
-# The page shows the grid about 550 px wide. 800 px keeps it sharp on a
-# high-density screen, and the labels stay legible at that scale.
+# Each cell is the size it was in the 4 by 4 grid, so the grid is 600 px wide
+# and the page shows it smaller rather than enlarging each city. The labels
+# stay legible at that scale.
 CELL_PX = 196
 GAP_PX = 6
 LABEL_FONT_PX = 18

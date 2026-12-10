@@ -1,103 +1,61 @@
 # Contributing
 
-This guide explains how to change the code in this repository and the
-[documentation site](https://nlebovits.github.io/landsat-lst-pipeline/). To add
-an example notebook to the site's gallery, start with
-[Contribute a notebook](https://nlebovits.github.io/landsat-lst-pipeline/contribute/notebooks.html).
-Everyone who takes part agrees to the
-[code of conduct](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/CODE_OF_CONDUCT.md).
-Report a security problem privately, as the
-[security policy](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/SECURITY.md)
-describes, and never in a public issue.
+If you’ve found a bug or a spot where the docs could be clearer, you can open a pull request with a fix. If you’d like to show how you used the Landsat surface temperature composite in a city or region, see [Contribute a notebook](https://nlebovits.github.io/landsat-lst-pipeline/contribute/notebooks.html).
 
-## Set up and submit a change
+Everyone who participates in the project agrees to follow the [code of conduct](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/CODE_OF_CONDUCT.md). If you find a security issue, use the private reporting process in the [security policy](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/SECURITY.md).
 
-You need Python 3.12, 3.13, or 3.14 and [uv](https://docs.astral.sh/uv/).
-[`AGENTS.md`](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/AGENTS.md)
-holds the rules for the pipeline itself. They cover the package layers and the
-two engines, and they say how to label a measurement. Read it before you
-change anything under `src/lst`.
+## Discuss larger changes first
 
-1. Install the project and its development tools from the repository root.
-   Add the `docs` group when you work on the site:
+If you’re proposing a change that affects how people run the pipeline or interpret its results, open an issue before you start writing code. That includes adding a runtime dependency or changing how the pipeline calculates a value. In the issue, describe who needs the change and why. You can use the issue to talk through the approach with the maintainers before implementing it.
 
-   ```bash
-   uv sync
-   uv sync --group docs
-   ```
+For a small fix, you can go straight to a pull request. Include enough context for a reviewer to understand the problem and see how your change addresses it.
 
-2. Install the Git hooks with [prek](https://prek.j178.dev/). The second
-   command installs the `commit-msg` hook, which runs
-   [commitizen](https://commitizen-tools.github.io/commitizen/) on each commit
-   message:
+## Set up your checkout
+
+You’ll need Python 3.12, 3.13, or 3.14 and [uv](https://docs.astral.sh/uv/).
+
+1. From the repository root, run `uv sync` to install the project and its development tools. If you’re working on the documentation site or running the Quarto check, use `uv sync --group docs` to install the site’s dependencies as well.
+2. Install the Git hooks with [prek](https://prek.j178.dev/). The second command installs the hook that checks your commit messages with [Commitizen](https://commitizen-tools.github.io/commitizen/).
 
    ```bash
    prek install
    prek install --hook-type commit-msg
    ```
 
-3. Make the change on a branch, and write each commit message in the
-   [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) form,
-   such as `fix(masks): count strict land in the coverage share`. The hook
-   rejects any other form. The release workflow reads these messages to pick
-   the next version and to write `CHANGELOG.md`.
+If your change touches `src/lst`, read [`AGENTS.md`](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/AGENTS.md) before you start. It describes what belongs in each package layer, how the two engines fit into the pipeline, and how to label measurements.
 
-4. Run the checks that CI runs:
+## Make and review your change
 
-   ```bash
-   uv run ruff check .
-   uv run ty check \
-     --extra-search-path tests \
-     --extra-search-path fleet
-   uv run lint-imports --no-logo
-   uv run pytest
-   vale --minAlertLevel=error \
-     README.md FINDINGS.md CONTRIBUTING.md docs/
-   uv run --group docs quarto render docs
-   python3 .github/scripts/check_links.py
-   python3 .github/scripts/check_links.py --site docs/_site
-   ```
+Create a branch for your change. If you’re fixing a bug, add a test that reproduces it and passes with your fix. If you’re adding a feature, include a test that exercises the new behavior. Update any docs that readers will use to understand, run, or interpret the changed behavior.
 
-   The Vale gate applies the rules in
-   [`docs/PROSE.md`](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/docs/PROSE.md)
-   to every Markdown and Quarto file. If `quarto render` re-executes a
-   notebook, commit the refreshed `docs/_freeze/` directory with it.
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for each commit message. A message such as `fix(masks): count strict land in the coverage share` tells readers what changed and where. The release workflow uses these messages to choose the next version and write `CHANGELOG.md`.
 
-   `check_links.py` runs [lychee](https://lychee.cli.rs/) over the Markdown
-   and Quarto sources, and with `--site` over the rendered site. The script
-   downloads lychee on first use. Links to the docs site and to this
-   repository's `main` branch resolve against your checkout, so a link to a
-   page you just added passes. `lychee.toml` lists the URLs the check skips,
-   each with its reason.
+Run the code yourself and check that it does what you say it does in the pull request. If you used a coding agent, review its changes and verify its results yourself. Be ready to explain any part of the change in review.
 
-5. Push the branch and open a pull request against `main`. Fill in the pull
-   request template with what changed and how you tested it.
+Before requesting review, take at least one pass through the diff specifically looking for ways the change could fail. Fix what you find and push those fixes to your branch.
 
-## Code quality
+## Run the checks
 
-Agents write much of this repository. The CI gates apply the same standard to
-their output as to hand-written code:
+Run the same checks that CI runs. Start from the repository root and address any errors or warnings before you submit the change.
 
-- Make sure the pull request passes the CI gates. A gate does not pass with
-  warnings.
-- Include tests that would fail without the change.
-- Update the documentation the change affects, and keep the prose to what a
-  reader needs.
-- Run the code yourself and check that it does what the pull request says.
-  Do not take an agent's report as the test.
-- Run at least one adversarial review pass on the pull request, and push the
-  fixes it finds.
+```bash
+uv run ruff check .
+uv run ty check \
+  --extra-search-path tests \
+  --extra-search-path fleet
+uv run lint-imports --no-logo
+uv run pytest
+vale --minAlertLevel=error \
+  README.md FINDINGS.md CONTRIBUTING.md docs/
+uv run --group docs quarto render docs
+python3 .github/scripts/check_links.py
+python3 .github/scripts/check_links.py --site docs/_site
+```
 
-You are responsible for every line you submit, including the lines an agent
-wrote. Expect to explain any of them in review.
+If Vale flags a passage, check the writing rules in [`docs/PROSE.md`](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/docs/PROSE.md). If Quarto reruns a notebook while rendering the site, commit the updated outputs under `docs/_freeze/` with your change. CI uses those saved outputs to build the site.
 
-## Maintainer bandwidth
+## Open a pull request
 
-A small team maintains this project alongside other work. Expect a response
-to an issue or a pull request within a few days. If a thread has no reply
-after a week, one follow-up comment on GitHub is enough. Keep the conversation on
-GitHub rather than reaching a maintainer through another channel.
+Push your branch and open a pull request against `main`. In the template, explain what changed and how you tested it. If there’s an issue with more background, link to it so reviewers can follow the discussion.
 
-A small fix arrives fastest as a pull request that carries its own
-explanation. For a larger change, such as a new runtime dependency or a change
-to the numeric rules, open an issue first and describe who needs it and why.
+The maintainers usually respond within a few days. If a week passes without a reply, one follow-up comment on the issue or pull request is enough. Keeping the discussion on GitHub gives everyone working on the change the same context.

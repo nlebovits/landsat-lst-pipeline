@@ -3,31 +3,19 @@ title: "Quickstart"
 code-fold: false
 ---
 
-Each 5° tile of the composite is an item in a
-[Portolan catalog](https://data.source.coop/nlebovits/landsat-lst/catalog.json)
-that [Source Cooperative](https://source.coop/nlebovits/landsat-lst) hosts. To
-look at the data before you write code, open the
-[web map](https://sensable-heat.vercel.app/).
+[Source Cooperative](https://data.source.coop/nlebovits/landsat-lst) hosts the data as Cloud-Optimized GeoTIFFs in a [Portolan](https://www.portolan-sdi.org/) catalog. Standard tools like QGIS, R, or Python can open them. Here, we show how to access them using `pystac` and `rioxarray` in Python.
 
 ### Before you begin
 
-Install [pystac](https://pystac.readthedocs.io/),
-[rioxarray](https://vylor.github.io/rioxarray/), and
-[Matplotlib](https://matplotlib.org/):
+Install the necessary dependencies.
 
 ```bash
 python -m pip install pystac rioxarray matplotlib
 ```
 
-The examples read public files over HTTPS. You need no account and no
-credentials.
-
-{{< include /_readme/storage-and-access.md >}}
-
 ```{python}
 #| include: false
-# Apply the site's figure style. A reader who copies the code below gets
-# Matplotlib's defaults instead, and the same figure.
+# applies the docs' site's styling settings to the figure
 import sys
 from pathlib import Path
 
@@ -44,16 +32,7 @@ _plotting.apply_style()
 
 ### Plot an area of interest
 
-Set the area of interest as a bounding box in degrees of longitude and
-latitude. This example uses the city of Córdoba, Argentina.
-
-A tile takes its name from its north and west edges. Córdoba lies in
-`S30W065`, the tile whose north edge is 30° S and whose west edge is 65° W.
-
-`mask_and_scale=True` converts the stored integers to degrees Celsius and masks
-nodata. `clip_box` reads only the pixels inside the area. `robust=True`
-stretches the colors between the second and the ninety-eighth percentiles. A
-few very hot roofs would otherwise wash out the rest of the city.
+Set your AOI as a bounding box in degrees (lat/lon). Our example uses the city of Córdoba, Argentina.
 
 ```{python}
 #| label: fig-quickstart
@@ -75,20 +54,19 @@ item = pystac.Item.from_file(
 )
 lst = (
     rioxarray.open_rasterio(
-        item.assets["lst_p95"].get_absolute_href(), mask_and_scale=True
+        item.assets["lst_p95"].get_absolute_href(),
+        mask_and_scale=True # convert to degrees Celsius and mask nodata
     )
     .squeeze(drop=True)
-    .rio.clip_box(*AREA)
+    .rio.clip_box(*AREA) # read only pixels inside the bbox
 )
 
-ax = lst.plot(cmap="magma", robust=True, cbar_kwargs={"label": "°C"}).axes
+ax = lst.plot(cmap="magma",
+    robust=True, # stretch between second and ninety-eighth percentiles to avoid wash-out
+    cbar_kwargs={"label": "°C"}).axes
 ax.set_title("")
-# A degree of longitude is shorter than a degree of latitude away from the
-# equator. This aspect ratio keeps the map's shape true.
+
+# keep consistent aspect ratio
 ax.set_aspect(1 / math.cos(math.radians(lst.y.mean().item())))
 plt.show()
 ```
-
-Use the map to compare areas within one city. A pixel's value is not the
-unmodified 95th percentile of observed temperature, as the
-[methods](/about/methods.qmd) page explains.

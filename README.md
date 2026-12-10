@@ -4,10 +4,6 @@
 
 [![CI](https://github.com/nlebovits/landsat-lst-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/nlebovits/landsat-lst-pipeline/actions/workflows/ci.yml)
 [![Docs](https://github.com/nlebovits/landsat-lst-pipeline/actions/workflows/docs.yml/badge.svg)](https://github.com/nlebovits/landsat-lst-pipeline/actions/workflows/docs.yml)
-[![Code license: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](./LICENSE)
-[![Data license: CC0-1.0](https://img.shields.io/badge/data-CC0--1.0-lightgrey.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
-[![Docs license: CC-BY-4.0](https://img.shields.io/badge/docs-CC--BY--4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
-[![Data on Source Cooperative](https://img.shields.io/badge/data-Source%20Cooperative-orange.svg)](https://source.coop/nlebovits/landsat-lst)
 
 [Docs](https://nlebovits.github.io/landsat-lst-pipeline/) | [Quickstart](https://nlebovits.github.io/landsat-lst-pipeline/quickstart.html) | [Tutorial](https://nlebovits.github.io/landsat-lst-pipeline/tutorials/pergamino.html)
 
@@ -22,15 +18,17 @@ This repository contains processing code and metadata for scene-normalized 95th-
 <!-- vale on -->
 
 <!-- vale off -->
+<div align="center">
 <figure class="figure" style="width: 49%; margin: 1.5rem auto;">
 <picture>
   <!-- Visitors who ask for reduced motion get the still first frame. -->
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/city_grid.jpg">
-  <img src="docs/images/city_grid.webp" width="600" height="600"
+  <img src="docs/images/city_grid.webp" width="420" height="420"
     style="width: 100%; height: auto; display: block;"
     alt="Grid of 9 city maps of 95th-percentile land surface temperature. Each map cycles through five of 45 cities on six continents, on one shared color scale.">
 </picture>
 </figure>
+</div>
 <!-- vale on -->
 
 ## Get the data

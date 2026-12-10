@@ -15,8 +15,9 @@ conversion handles each piece of Quarto syntax the homepage uses:
   repeats the page title goes, as `docs/_drop_title.lua` removes it on the site.
 - `{{< video url title="..." >}}` becomes the YouTube thumbnail, linked to the
   video. GitHub embeds no players.
-- A ```` ```{=html} ```` block becomes its HTML, with image paths made relative
-  to the repository root, between Vale markers.
+- A ```` ```{=html} ```` block becomes its HTML, centered and between Vale
+  markers. Image paths become relative to the repository root, and each
+  `width` and `height` scales by `HTML_SCALE`.
 - A link to a page of the site becomes its published URL. A link to any other
   file under `docs/` becomes a path from the repository root.
 - A `{...}` attribute block after a heading goes, and an image's `fig-alt`
@@ -48,13 +49,14 @@ REPO_URL = "https://github.com/nlebovits/landsat-lst-pipeline"
 HEADER = f"""\
 [![CI]({REPO_URL}/actions/workflows/ci.yml/badge.svg)]({REPO_URL}/actions/workflows/ci.yml)
 [![Docs]({REPO_URL}/actions/workflows/docs.yml/badge.svg)]({REPO_URL}/actions/workflows/docs.yml)
-[![Code license: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](./LICENSE)
-[![Data license: CC0-1.0](https://img.shields.io/badge/data-CC0--1.0-lightgrey.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
-[![Docs license: CC-BY-4.0](https://img.shields.io/badge/docs-CC--BY--4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
-[![Data on Source Cooperative](https://img.shields.io/badge/data-Source%20Cooperative-orange.svg)](https://source.coop/nlebovits/landsat-lst)
 
 [Docs]({SITE_URL}) | [Quickstart]({SITE_URL}quickstart.html) | [Tutorial]({SITE_URL}tutorials/pergamino.html)
 """
+
+#: GitHub drops the `style` attributes that size the homepage figure, and
+#: shows an image at its `width` and `height` attributes instead. The README
+#: scales those by this factor, which shows the 600 px city grid at 420 px.
+HTML_SCALE = 0.7
 
 NOTICE = (
     "<!-- Generated from docs/index.qmd by .github/scripts/build_readme.py. "
@@ -72,6 +74,7 @@ _IMAGE_ATTRS = re.compile(r"(!\[)([^\]]*)(\]\([^)\s]+\))\{([^}\n]*)\}")
 _FIG_ALT = re.compile(r'fig-alt="([^"]*)"')
 _LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 _HTML_PATH = re.compile(r'\b(src|srcset)="([^"]+)"')
+_HTML_SIZE = re.compile(r'\b(width|height)="(\d+)"')
 _LEFTOVER = ("{{<", "{=", ":::")
 
 
@@ -110,7 +113,9 @@ def _video(match: re.Match[str]) -> str:
 
 
 def _raw_html(match: re.Match[str]) -> str:
-    """The block's HTML, between Vale markers.
+    """The block's HTML, centered, scaled, and between Vale markers.
+
+    GitHub ignores CSS centering and honors `align="center"` on a `div`.
 
     Vale skips a fenced block in the homepage source, and the markers keep it
     skipping the same HTML here. Without them it reads attribute text such as
@@ -120,7 +125,10 @@ def _raw_html(match: re.Match[str]) -> str:
         lambda m: f'{m.group(1)}="{site_target(m.group(2), image=True)}"',
         match.group(1),
     )
-    return f"<!-- vale off -->\n{html}<!-- vale on -->\n"
+    html = _HTML_SIZE.sub(
+        lambda m: f'{m.group(1)}="{round(int(m.group(2)) * HTML_SCALE)}"', html
+    )
+    return f'<!-- vale off -->\n<div align="center">\n{html}</div>\n<!-- vale on -->\n'
 
 
 def _image_attrs(match: re.Match[str]) -> str:

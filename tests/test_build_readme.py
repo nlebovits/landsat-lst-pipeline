@@ -89,8 +89,15 @@ def test_a_raw_html_block_keeps_its_html_with_root_relative_images():
     assert 'src="docs/images/a.webp"' in readme
     assert "{=html}" not in readme
     # Vale skips the fenced block in the source, and the markers keep it so.
-    assert "<!-- vale off -->\n<picture>" in readme
-    assert "</picture>\n<!-- vale on -->" in readme
+    assert '<!-- vale off -->\n<div align="center">\n<picture>' in readme
+    assert "</picture>\n</div>\n<!-- vale on -->" in readme
+
+
+def test_a_raw_html_image_shows_smaller_on_github():
+    html = '<img src="images/a.webp" width="600" height="600">\n'
+    readme = build.convert(page(f"```{{=html}}\n{html}```\n"))
+    side = round(600 * build.HTML_SCALE)
+    assert f'width="{side}" height="{side}"' in readme
 
 
 def test_quarto_attributes_leave_headings_and_images():

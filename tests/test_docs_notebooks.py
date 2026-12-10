@@ -10,6 +10,7 @@ check that this repository's own record is current.
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 from pathlib import Path
 
@@ -25,6 +26,20 @@ _spec.loader.exec_module(docs_notebooks)
 
 NOTEBOOK = "---\ntitle: x\n---\n\n```{python}\nprint(1)\n```\n"
 PAGE = "---\ntitle: x\n---\n\nText only.\n"
+
+
+@pytest.fixture(autouse=True)
+def isolated_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point every git call in these tests at the repository it runs in.
+
+    A git hook exports variables such as `GIT_DIR` and `GIT_WORK_TREE`. The
+    pre-push hook runs this file, and with those variables set, `git init` and
+    `git config` in a temporary directory rewrite the repository that pushed.
+    A push from a worktree on 2026-12-10 set `user.name`, `user.email`, and
+    `core.worktree` in the main checkout's `.git/config`.
+    """
+    for name in [n for n in os.environ if n.startswith("GIT_")]:
+        monkeypatch.delenv(name)
 
 
 def run(repo: Path, *args: str) -> None:

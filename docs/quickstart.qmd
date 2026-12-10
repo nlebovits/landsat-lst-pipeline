@@ -12,7 +12,7 @@ look at the data before you write code, open the
 ### Before you begin
 
 Install [pystac](https://pystac.readthedocs.io/),
-[rioxarray](https://corteva.github.io/rioxarray/), and
+[rioxarray](https://vylor.github.io/rioxarray/), and
 [Matplotlib](https://matplotlib.org/):
 
 ```bash

@@ -1,0 +1,44 @@
+# lychee settings for every link check in this repository.
+#
+# `.github/scripts/check_links.py` runs lychee with this file and adds the
+# options that depend on where the checkout sits: the remaps from the docs
+# site and from this repository's `main` branch to local files. Run the script
+# rather than lychee itself.
+
+no_progress = true
+
+# A dead link fails on the third attempt, five seconds after the second. One
+# 502 from www.argentina.gob.ar on 2026-12-10 cleared on the next request.
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+
+# 429 means the host rate-limited the checker, which says nothing about the
+# link.
+accept = ["200..=299", "429"]
+
+# The pre-push hook reruns often. A link that passed in the last day is not
+# requested again. `.lycheecache` is in .gitignore.
+cache = true
+max_cache_age = "1d"
+
+exclude = [
+  # Both hosts answer 403 to a request without a browser session. A reader
+  # with a browser gets the page.
+  '^https://code\.usgs\.gov/',
+  '^https://interactive-atlas\.ipcc\.ch/',
+  # A base URL in a Pergamino code cell, which the notebook joins with file
+  # names. lychee reads a `.qmd` file as plain text and finds it there. The
+  # rendered page puts it in a code block, which lychee skips.
+  '^https://data\.source\.coop/nlebovits/censo-argentino/2022$',
+]
+
+exclude_path = [
+  # Measurement output, nobody's prose.
+  '(^|/)evidence/',
+  # The README as it stood before the split, kept byte for byte as a test
+  # fixture. Its relative links pointed from the repository root.
+  '(^|/)tests/fixtures/',
+  # Quarto's own scripts and styles inside the rendered site.
+  '(^|/)site_libs/',
+]

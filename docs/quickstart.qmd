@@ -1,0 +1,72 @@
+---
+title: "Quickstart"
+code-fold: false
+---
+
+[Source Cooperative](https://data.source.coop/nlebovits/landsat-lst) hosts the data as Cloud-Optimized GeoTIFFs in a [Portolan](https://www.portolan-sdi.org/) catalog. Standard tools like QGIS, R, or Python can open them. Here, we show how to access them using `pystac` and `rioxarray` in Python.
+
+### Before you begin
+
+Install the necessary dependencies.
+
+```bash
+python -m pip install pystac rioxarray matplotlib
+```
+
+```{python}
+#| include: false
+# applies the docs' site's styling settings to the figure
+import sys
+from pathlib import Path
+
+DOCS_DIR = next(
+    p
+    for p in [Path.cwd(), *Path.cwd().parents, Path.cwd() / "docs"]
+    if (p / "_plotting.py").exists()
+)
+sys.path.insert(0, str(DOCS_DIR))
+import _plotting  # noqa: E402
+
+_plotting.apply_style()
+```
+
+### Plot an area of interest
+
+Set your AOI as a bounding box in degrees (lat/lon). Our example uses the city of Córdoba, Argentina.
+
+```{python}
+#| label: fig-quickstart
+#| fig-cap: "95th-percentile land surface temperature for 2021–2025 in Córdoba, Argentina."
+#| fig-alt: "Map of Córdoba in a dark purple to pale yellow color scale. The city inside its ring road appears in mid purples with scattered bright spots. Bare fields at the edges of the area appear pale yellow, the hottest surfaces in the map. A river valley and wooded land in the northwest appear dark and cool."
+import math
+
+import matplotlib.pyplot as plt
+import pystac
+import rioxarray
+
+# West, south, east, north, in degrees.
+AREA = (-64.32, -31.50, -64.08, -31.32)
+TILE = "S30W065"
+
+item = pystac.Item.from_file(
+    "https://data.source.coop/nlebovits/landsat-lst/"
+    f"lst-p95-2021-2025/{TILE}/{TILE}.json"
+)
+lst = (
+    rioxarray.open_rasterio(
+        item.assets["lst_p95"].get_absolute_href(),
+        mask_and_scale=True # convert to degrees Celsius and mask nodata
+    )
+    .squeeze(drop=True)
+    .rio.clip_box(*AREA) # read only pixels inside the bbox
+)
+
+ax = lst.plot(cmap="magma",
+    robust=True, # stretch between second and ninety-eighth percentiles to avoid wash-out
+    cbar_kwargs={"label": "°C"}).axes
+ax.set_title("")
+
+# keep consistent aspect ratio
+ax.set_aspect(1 / math.cos(math.radians(lst.y.mean().item())))
+plt.show()
+```

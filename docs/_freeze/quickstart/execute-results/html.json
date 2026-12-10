@@ -1,0 +1,12 @@
+{
+  "hash": "deea19a3ba25e1ea132ab7d04907d991",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: \"Quickstart\"\ncode-fold: false\n---\n\n[Source Cooperative](https://data.source.coop/nlebovits/landsat-lst) hosts the data as Cloud-Optimized GeoTIFFs in a [Portolan](https://www.portolan-sdi.org/) catalog. Standard tools like QGIS, R, or Python can open them. Here, we show how to access them using `pystac` and `rioxarray` in Python.\n\n### Before you begin\n\nInstall the necessary dependencies.\n\n```bash\npython -m pip install pystac rioxarray matplotlib\n```\n\n\n### Plot an area of interest\n\nSet your AOI as a bounding box in degrees (lat/lon). Our example uses the city of Córdoba, Argentina.\n\n::: {#cell-fig-quickstart .cell execution_count=2}\n``` {.python .cell-code}\nimport math\n\nimport matplotlib.pyplot as plt\nimport pystac\nimport rioxarray\n\n# West, south, east, north, in degrees.\nAREA = (-64.32, -31.50, -64.08, -31.32)\nTILE = \"S30W065\"\n\nitem = pystac.Item.from_file(\n    \"https://data.source.coop/nlebovits/landsat-lst/\"\n    f\"lst-p95-2021-2025/{TILE}/{TILE}.json\"\n)\nlst = (\n    rioxarray.open_rasterio(\n        item.assets[\"lst_p95\"].get_absolute_href(),\n        mask_and_scale=True # convert to degrees Celsius and mask nodata\n    )\n    .squeeze(drop=True)\n    .rio.clip_box(*AREA) # read only pixels inside the bbox\n)\n\nax = lst.plot(cmap=\"magma\",\n    robust=True, # stretch between second and ninety-eighth percentiles to avoid wash-out\n    cbar_kwargs={\"label\": \"°C\"}).axes\nax.set_title(\"\")\n\n# keep consistent aspect ratio\nax.set_aspect(1 / math.cos(math.radians(lst.y.mean().item())))\nplt.show()\n```\n\n::: {.cell-output .cell-output-display}\n![95th-percentile land surface temperature for 2021–2025 in Córdoba, Argentina.](quickstart_files/figure-html/fig-quickstart-output-1.png){#fig-quickstart width=772 height=562 fig-alt='Map of Córdoba in a dark purple to pale yellow color scale. The city inside its ring road appears in mid purples with scattered bright spots. Bare fields at the edges of the area appear pale yellow, the hottest surfaces in the map. A river valley and wooded land in the northwest appear dark and cool.'}\n:::\n:::\n\n\n",
+    "supporting": [
+      "quickstart_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

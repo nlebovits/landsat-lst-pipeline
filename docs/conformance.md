@@ -27,7 +27,7 @@ parses these rule ids and compares them with the allow-list in the code.
 
 | Rule | Where | Why | Tracking |
 |---|---|---|---|
-| `PTL-CAT-001` | `lst-p95-2021-2025/collection.json` | The 769 tile directories are the published URL contract, and `README.md` names one of them in its worked example. Regrouping them under subcatalogs moves every item document and both COGs: 769 x 3 objects, and roughly 400 GB of server-side copies. | [#35](https://github.com/nlebovits/landsat-lst-smoke/issues/35) |
+| `PTL-CAT-001` | `lst-p95-2021-2025/collection.json` | The 769 tile directories are the published URL contract, and `README.md` names one of them in its worked example. Regrouping them under subcatalogs moves every item document and both COGs: 769 x 3 objects, and roughly 400 GB of server-side copies. | [#35](https://github.com/nlebovits/landsat-lst-pipeline/issues/35) |
 
 ## The live probe cannot measure `PTL-LIV-000`
 

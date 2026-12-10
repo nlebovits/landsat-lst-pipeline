@@ -1,0 +1,111 @@
+---
+title: Contribute a notebook
+---
+
+To add an example to the [gallery](../examples/index.qmd), open a pull request with a notebook that uses the Landsat surface temperature composite alongside other data for one city or region. For an example of how to organize your notebook, see the [Pergamino tutorial](../tutorials/pergamino.qmd).
+
+## Choose a place and find data
+
+Start with a question you can explore for one city or region, such as how surface temperature varies with tree canopy across a city.
+
+When possible, use data you can read for just your study area. When you read a raster, pass a window to get the pixels for one city without loading a whole five-degree tile. For vector data, pass a bounding box if the reader supports it.
+
+- For rasters, look for [Cloud Optimized GeoTIFFs](https://cogeo.org/). The Landsat composite is available through its [STAC catalog](https://data.source.coop/nlebovits/landsat-lst/catalog.json).
+- For vector data, look for [GeoParquet](https://geoparquet.org/), such as the [Overture Maps building footprints](https://docs.overturemaps.org/guides/buildings/).
+- For map tiles, look for [PMTiles](https://docs.protomaps.com/pmtiles/).
+- For multidimensional arrays, look for [Zarr](https://zarr.dev/).
+
+If the data you need is available only as a Shapefile or ZIP archive, use it and explain why near the cell that reads it.
+
+On Source Cooperative, you can find the [Global Human Settlement Layer](https://source.coop/nlebovits/ghsl) and the [Meta and WRI canopy height map](https://source.coop/tge-labs/meta-chm-v2). For more datasets, see [Intended use](../about/intended-use.qmd).
+
+## Create the notebook
+
+Create a folder under `docs/examples/` with a short, lowercase name based on the place. Add these files:
+
+- `docs/examples/<slug>/index.qmd`, a Quarto document with Python cells.
+- `docs/examples/<slug>/thumbnail.png`, the gallery image, about 800 × 500 pixels.
+
+Copy this front matter into `index.qmd` and fill in each field.
+
+```yaml
+---
+title: "Surface heat and tree canopy in <place>"
+author: "<Your name>"
+date: "<YYYY-MM-DD>"
+description: >-
+  <Describe the question and where you investigate it in one or two sentences.>
+categories:
+  - <Place, Country>
+  - Landsat LST P95
+  - <Name of each additional dataset>
+image: thumbnail.png
+---
+```
+
+Readers can filter the gallery by place or dataset. Add one category for the place and one for each dataset. If another notebook uses the same dataset, copy its category name so both appear under the same filter.
+
+## Write and run the analysis
+
+Open with your question and where you're investigating it. Explain what data you use, how you analyze it, and what the results could tell someone making a planning decision. The site shows cell outputs and folds the code by default, so describe each step in the prose where readers see its results. When you convert the composite's stored integers to degrees Celsius, show the conversion formula and label the units.
+
+Use the shared plotting helpers in `docs/_plotting.py`. Quarto runs the notebook from its own folder, so add `docs/` to the Python import path before importing the helpers.
+
+```python
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path.cwd().parents[1]))
+import _plotting
+```
+
+Aim for a run time of about 10 minutes. CI uses a standard GitHub-hosted runner and times out after 25 minutes. Make sure the notebook can run from a fresh checkout without files or caches in your home directory.
+
+If you need a Python package that the project doesn't already declare, add it to the `docs` dependency group in the same pull request.
+
+```bash
+uv add --group docs <package>
+```
+
+## Render and check your changes
+
+From the repository root, install the docs dependencies, execute the notebook, and render the site.
+
+```bash
+uv sync --group docs
+uv run --group docs quarto render \
+  docs/examples/<slug>/index.qmd --execute
+uv run --group docs quarto render docs
+```
+
+To preview the site while you edit, run:
+
+```bash
+uv run --group docs quarto preview docs
+```
+
+CI runs Vale at error level using the [repository's prose rules](https://github.com/nlebovits/landsat-lst-pipeline/blob/main/docs/PROSE.md). Run the same check on your notebook.
+
+```bash
+vale --minAlertLevel=error docs/examples/<slug>/index.qmd
+```
+
+Quarto saves the notebook's outputs in `docs/_freeze/examples/<slug>/`. Commit that directory with the notebook. The docs workflow renders the site using the committed outputs. If you edit the notebook without refreshing its outputs, Quarto executes it during the site render and CI fails because `docs/_freeze/` changed.
+
+Quarto checks the notebook source when deciding whether to reuse those outputs. The docs workflow separately checks hashes in `docs/_notebook_inputs.json` for `docs/_plotting.py`, `docs/fonts/`, and other files in the notebook's folder. If you change one of those inputs, rerun the notebook and update the hashes.
+
+```bash
+uv run --group docs quarto render \
+  docs/examples/<slug>/index.qmd --execute
+python3 .github/scripts/docs_notebooks.py record
+```
+
+Commit the refreshed outputs and `docs/_notebook_inputs.json` together.
+
+## Open a pull request
+
+Open a pull request against `main`. In the template, list your data sources and how long the notebook took to run on your machine. Then confirm that you refreshed the saved outputs.
+
+CI executes changed notebooks from scratch and fails the check if a cell raises an error. A weekly job reruns every notebook and opens an issue if one fails.
+
+If you want to discuss an idea before writing the notebook, open a [notebook proposal](https://github.com/nlebovits/landsat-lst-pipeline/issues/new?template=notebook-proposal.yml).

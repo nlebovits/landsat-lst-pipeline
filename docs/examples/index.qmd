@@ -1,0 +1,27 @@
+---
+title: Examples
+toc: false
+code-tools: false
+listing:
+  id: examples
+  contents:
+    - "*/index.qmd"
+  type: grid
+  grid-columns: 3
+  fields: [image, title, author, description, categories]
+  categories: true
+  sort: "title"
+  image-height: 160px
+  image-placeholder: ../images/thumbnail.png
+  filter-ui: true
+  sort-ui: false
+---
+
+::: {#examples}
+:::
+
+::: lst-empty
+## Contribute the first example
+
+The example gallery is empty right now. You can help fix that. We'd like to gather example notebooks of how different users are applying these data in different contexts. If you've worked with these data, please consider submitting an example here. See [Contribute a notebook](../contribute/notebooks.qmd) for more info.
+:::

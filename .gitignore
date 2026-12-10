@@ -92,3 +92,6 @@ artifacts/land_strict.gpkg
 docs/_site/
 docs/.quarto/
 **/*.quarto_ipynb
+
+# lychee's request cache, written by .github/scripts/check_links.py.
+.lycheecache

@@ -13,9 +13,11 @@
 #              docs/_notebook_inputs.json. Then renders the whole site with
 #              `freeze: auto`. A notebook whose source no longer matches its
 #              committed freeze executes again here, and the job fails
-#              because `docs/_freeze/` changed.
+#              because `docs/_freeze/` changed. Outside pushes to main it
+#              then checks the links in every tracked Markdown and Quarto
+#              file and in the rendered site.
 #   report     The weekly run only. Opens or updates one issue when a
-#              notebook fails.
+#              notebook or the render job fails.
 #   deploy     Pushes to main only. Publishes `docs/_site/` to GitHub Pages.
 name: Docs
 
@@ -131,6 +133,28 @@ jobs:
             exit 1
           fi
 
+      # Pull requests, the weekly run, and manual runs. A push to main skips
+      # both steps, because its pull request already passed them, and an
+      # external page that went down since must not block the deploy. The
+      # weekly run finds that page instead.
+      #
+      # .github/scripts/check_links.py maps links to the docs site and to
+      # this repository's main branch onto the checkout, so a new page and
+      # the links to it pass before either is published.
+      - name: Check links in the Markdown and Quarto files
+        if: github.event_name != 'push'
+        env:
+          # lychee sends it with requests to github.com, which rate-limits
+          # anonymous clients.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/check_links.py
+
+      - name: Check links in the rendered site
+        if: github.event_name != 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/check_links.py --site docs/_site
+
       - name: Upload the site
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
@@ -139,7 +163,7 @@ jobs:
 
   report:
     name: Report a failed weekly run
-    needs: notebooks
+    needs: [notebooks, render]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -156,13 +180,17 @@ jobs:
         run: |
           title="Weekly notebook run failed"
           # The backticks are jq string content that formats each name as
-          # code in the issue body, not a command substitution.
+          # code in the issue body, not a command substitution. A failed
+          # render job, which holds the link checks, appears under its own
+          # name.
           # shellcheck disable=SC2016
           failed="$(gh run view "$RUN_ID" --json jobs \
-            --jq '.jobs[] | select(.conclusion == "failure")
-                  | select(.name | startswith("Execute ")) | .name
-                  | sub("^Execute "; "- `") + "`"')"
-          body="$(printf 'The weekly notebook run on %s failed.\n\nRun: %s\n\nFailing notebooks:\n%s\n' \
+            --jq '.jobs[] | select(.conclusion == "failure") | .name
+                  | select(startswith("Execute ") or . == "Render the site")
+                  | if startswith("Execute ")
+                    then sub("^Execute "; "- `") + "`"
+                    else "- " + . end')"
+          body="$(printf 'The weekly docs run on %s failed.\n\nRun: %s\n\nFailing jobs:\n%s\n' \
             "$(date -u +%Y-%m-%d)" "$RUN_URL" "${failed:-- (see the run log)}")"
           number="$(gh issue list --state open --search "\"$title\" in:title" \
             --json number,title --jq ".[] | select(.title == \"$title\") | .number" \

@@ -246,6 +246,19 @@ hooks = [
     stages = ["pre-push"],
   },
 
+  # Links in the Markdown and Quarto files a push changes. On pre-push because
+  # lychee requests every external URL. `lychee.toml` holds the settings, and
+  # the script downloads a pinned lychee on first use. The docs workflow checks
+  # every tracked file and the rendered site.
+  {
+    id = "links",
+    name = "links resolve",
+    entry = "python3 .github/scripts/check_links.py",
+    language = "system",
+    files = "\\.(md|mdx|qmd)$",
+    stages = ["pre-push"],
+  },
+
   # Unit tests on pre-push. They assert the figures FINDINGS.md publishes.
   # They take minutes, not the seconds this comment once claimed, because
   # several of them drive a real frisky cluster. `addopts` in pyproject.toml

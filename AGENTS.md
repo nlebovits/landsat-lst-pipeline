@@ -115,6 +115,8 @@ uv run lint-imports --no-logo
 uv run pytest
 vale --minAlertLevel=error README.md FINDINGS.md CONTRIBUTING.md docs/
 uv run --group docs quarto render docs
+python3 .github/scripts/check_links.py
+python3 .github/scripts/check_links.py --site docs/_site
 ```
 
 The package keeps three layers separate. `lst.*` holds the run path,

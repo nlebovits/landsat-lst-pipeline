@@ -24,6 +24,9 @@ project:
   resources:
     - images/favicon.svg
     - images/thumbnail.png
+    # The homepage plays these from raw HTML, which Quarto does not scan.
+    - images/city_grid.webp
+    - images/city_grid.jpg
 
 # Notebook pages run their cells once and reuse the stored outputs until the
 # source changes. Commit `docs/_freeze/` with the page that produced it: the

@@ -13,9 +13,19 @@ This dataset maps the 95th-percentile Landsat 8 and 9 land surface temperature f
 It is a decision support tool for cities that have no other local heat data, and it works best to compare areas within one city.
 It records the temperature of the ground, roofs, and roads, not the heat that people feel, and it does not measure heat risk to people.
 
-![](images/overview.png){fig-alt="World map of 95th-percentile land surface temperature from 2021 to 2025, shaded from dark purple for cooler surfaces to pale yellow for hotter ones."}
-
 {{< include /_readme/intro.md >}}
+
+```{=html}
+<figure class="figure" style="width: 65%; margin: 1.5rem auto;">
+<picture>
+  <!-- Visitors who ask for reduced motion get the still first frame. -->
+  <source media="(prefers-reduced-motion: reduce)" srcset="images/city_grid.jpg">
+  <img src="images/city_grid.webp" width="802" height="802"
+    style="width: 100%; height: auto; display: block;"
+    alt="Grid of 16 city maps of 95th-percentile land surface temperature. Each map cycles through three of 48 cities on six continents, on one shared color scale.">
+</picture>
+</figure>
+```
 
 ## Get the data
 

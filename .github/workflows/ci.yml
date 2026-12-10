@@ -106,9 +106,8 @@ jobs:
       - name: pytest
         run: uv run pytest
 
-      # Every Python block in the storage-and-access README section, the
-      # quickstart page, and the four published documents,
-      # run against https://data.source.coop/nlebovits/landsat-lst/. A
+      # Every Python block in the storage-and-access README section and the
+      # four published documents, run against https://data.source.coop/nlebovits/landsat-lst/. A
       # documented example is a promise, and a generated one is a string that
       # nothing executes: the AGENTS.md decode example shipped for months
       # calling `da.rio.scales[0]`, which rioxarray has never had.

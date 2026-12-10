@@ -50,8 +50,8 @@ ROOT = Path(__file__).resolve().parent.parent
 #: because a copy that has drifted from its source is itself the failure this
 #: catches.
 #:
-#: The quickstart page includes that section through Quarto and is not listed.
-#: Its own code is executable ```{python} cells, which Quarto runs when it
+#: The quickstart page is not listed. Its code is executable ```{python}
+#: cells, which Quarto runs when it
 #: renders the page. The docs workflow renders the page from an empty freeze
 #: on every pull request that changes it, and a cell that raises fails that
 #: job. Running those cells here as well would test them twice.
@@ -158,13 +158,14 @@ class TestTheDocumentsCarryBlocksWeCheck:
         for relative in ("catalog/README.md", "catalog/lst-p95-2021-2025/README.md"):
             assert blocks_in(relative) == canonical
 
-    def test_the_quickstart_includes_the_canonical_section(self):
-        """The quickstart's first block is the section's, through the include.
+    def test_the_quickstart_carries_no_copy_of_the_canonical_block(self):
+        """The quickstart runs its own cells and leaves the section's block out.
 
-        Copying the block into the page would give it a fourth copy to drift.
+        A copy of the block in the page would be a fourth copy to drift.
         """
         page = (ROOT / "docs/quickstart.qmd").read_text(encoding="utf-8")
-        assert "{{< include /_readme/storage-and-access.md >}}" in page
+        for block in blocks_in(CANONICAL_README_BLOCKS):
+            assert block not in page
 
     def test_both_published_agents_blocks_match(self):
         assert blocks_in("catalog/AGENTS.md") == blocks_in(

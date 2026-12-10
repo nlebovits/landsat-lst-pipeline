@@ -20,13 +20,9 @@ This repository contains processing code and metadata for scene-normalized 95th-
 <!-- vale off -->
 <div align="center">
 <figure class="figure" style="width: 49%; margin: 1.5rem auto;">
-<picture>
-  <!-- Visitors who ask for reduced motion get the still first frame. -->
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/city_grid.jpg">
-  <img src="docs/images/city_grid.webp" width="420" height="420"
+<img src="docs/images/city_grid.webp" width="420" height="420"
     style="width: 100%; height: auto; display: block;"
     alt="Grid of 9 city maps of 95th-percentile land surface temperature. Each map cycles through five of 45 cities on six continents, on one shared color scale.">
-</picture>
 </figure>
 </div>
 <!-- vale on -->
@@ -40,7 +36,7 @@ To look at the data before you download it, open the [web map](https://sensable-
 
 ## Podcast episode
 
-[![Fit for Purpose: Building Global Heat Data for Local Planning](https://img.youtube.com/vi/nlRk-m1o8qw/hqdefault.jpg)](https://www.youtube.com/watch?v=nlRk-m1o8qw)
+[![Fit for Purpose: Building Global Heat Data for Local Planning](docs/images/youtube-nlRk-m1o8qw.jpg)](https://www.youtube.com/watch?v=nlRk-m1o8qw)
 
 ## Cite
 

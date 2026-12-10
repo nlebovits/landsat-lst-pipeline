@@ -13,11 +13,15 @@ conversion handles each piece of Quarto syntax the homepage uses:
 
 - `{{< include path >}}` becomes the included file. A level-1 heading that
   repeats the page title goes, as `docs/_drop_title.lua` removes it on the site.
-- `{{< video url title="..." >}}` becomes the YouTube thumbnail, linked to the
-  video. GitHub embeds no players.
+- `{{< video url title="..." >}}` becomes `docs/images/youtube-<id>.jpg`,
+  linked to the video. GitHub strips the `iframe` an embed needs, and the
+  still carries a play button. `docs/images/build_video_thumbnail.py` makes
+  it.
 - A ```` ```{=html} ```` block becomes its HTML, centered and between Vale
   markers. Image paths become relative to the repository root, and each
-  `width` and `height` scales by `HTML_SCALE`.
+  `width` and `height` scales by `HTML_SCALE`. A `<picture>` becomes its
+  `<img>`: GitHub wraps a picture in an element that stretches the image to
+  the full column, whatever its `width` says.
 - A link to a page of the site becomes its published URL. A link to any other
   file under `docs/` becomes a path from the repository root.
 - A `{...}` attribute block after a heading goes, and an image's `fig-alt`
@@ -75,6 +79,7 @@ _FIG_ALT = re.compile(r'fig-alt="([^"]*)"')
 _LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 _HTML_PATH = re.compile(r'\b(src|srcset)="([^"]+)"')
 _HTML_SIZE = re.compile(r'\b(width|height)="(\d+)"')
+_PICTURE = re.compile(r"<picture>.*?(<img\b[^>]*>).*?</picture>", re.DOTALL)
 _LEFTOVER = ("{{<", "{=", ":::")
 
 
@@ -108,8 +113,15 @@ def _video(match: re.Match[str]) -> str:
     found = _YOUTUBE_ID.search(url)
     if not found:
         raise ValueError(f"only YouTube videos convert for GitHub, not {url}")
-    thumbnail = f"https://img.youtube.com/vi/{found.group(1)}/hqdefault.jpg"
-    return f"[![{title}]({thumbnail})]({url})"
+    still = f"images/youtube-{found.group(1)}.jpg"
+    if not (DOCS / still).is_file():
+        raise ValueError(
+            f"docs/{still} is missing. Run 'uv run --group docs python "
+            f"docs/images/build_video_thumbnail.py {found.group(1)}'."
+        )
+    # Relative to docs/, like every image path on the page. The link pass
+    # makes it a path from the repository root.
+    return f"[![{title}]({still})]({url})"
 
 
 def _raw_html(match: re.Match[str]) -> str:
@@ -121,9 +133,10 @@ def _raw_html(match: re.Match[str]) -> str:
     skipping the same HTML here. Without them it reads attribute text such as
     an `alt` that the source never puts in front of it.
     """
+    html = _PICTURE.sub(r"\1", match.group(1))
     html = _HTML_PATH.sub(
         lambda m: f'{m.group(1)}="{site_target(m.group(2), image=True)}"',
-        match.group(1),
+        html,
     )
     html = _HTML_SIZE.sub(
         lambda m: f'{m.group(1)}="{round(int(m.group(2)) * HTML_SCALE)}"', html

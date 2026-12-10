@@ -74,23 +74,35 @@ def test_an_include_brings_its_file_without_the_repeated_title():
     assert "This repository contains processing code" in readme
 
 
-def test_a_youtube_video_becomes_a_linked_thumbnail():
+def test_a_youtube_video_becomes_its_still_linked_to_the_video():
     url = "https://www.youtube.com/watch?v=nlRk-m1o8qw"
     readme = build.convert(page(f'{{{{< video {url} title="Talk" >}}}}\n'))
-    assert body_of(readme) == (
-        f"[![Talk](https://img.youtube.com/vi/nlRk-m1o8qw/hqdefault.jpg)]({url})"
-    )
+    assert body_of(readme) == f"[![Talk](docs/images/youtube-nlRk-m1o8qw.jpg)]({url})"
+    assert (ROOT / "docs/images/youtube-nlRk-m1o8qw.jpg").is_file()
+
+
+def test_a_video_without_its_still_stops_the_build():
+    url = "https://www.youtube.com/watch?v=AAAAAAAAAAA"
+    with pytest.raises(ValueError, match="build_video_thumbnail.py AAAAAAAAAAA"):
+        build.convert(page(f"{{{{< video {url} >}}}}\n"))
 
 
 def test_a_raw_html_block_keeps_its_html_with_root_relative_images():
-    html = '<picture>\n<source srcset="images/a.jpg">\n<img src="images/a.webp">\n</picture>\n'
+    html = '<figure>\n<img src="images/a.webp">\n</figure>\n'
     readme = build.convert(page(f"```{{=html}}\n{html}```\n"))
-    assert 'srcset="docs/images/a.jpg"' in readme
     assert 'src="docs/images/a.webp"' in readme
     assert "{=html}" not in readme
     # Vale skips the fenced block in the source, and the markers keep it so.
-    assert '<!-- vale off -->\n<div align="center">\n<picture>' in readme
-    assert "</picture>\n</div>\n<!-- vale on -->" in readme
+    assert '<!-- vale off -->\n<div align="center">\n<figure>' in readme
+    assert "</figure>\n</div>\n<!-- vale on -->" in readme
+
+
+def test_a_picture_becomes_its_img_on_github():
+    """GitHub stretches an image inside a picture to the full column."""
+    html = '<picture>\n<source srcset="images/a.jpg">\n<img src="images/a.webp">\n</picture>\n'
+    readme = build.convert(page(f"```{{=html}}\n{html}```\n"))
+    assert '<div align="center">\n<img src="docs/images/a.webp">\n</div>' in readme
+    assert "<picture>" not in readme and "srcset" not in readme
 
 
 def test_a_raw_html_image_shows_smaller_on_github():

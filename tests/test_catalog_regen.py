@@ -188,6 +188,21 @@ class TestTheItemMirror:
         )
         assert set(mirror.column("id").to_pylist()) == on_disk
 
+    def test_mirror_assets_resolve_without_the_item_document(self, regenerated):
+        import pyarrow.parquet as pq
+
+        mirror = pq.read_table(
+            regenerated / COLLECTION_ID / "items.parquet", columns=["id", "assets"]
+        )
+        for row in mirror.to_pylist():
+            tile = row["id"]
+            path = CATALOG / COLLECTION_ID / tile / f"{tile}.json"
+            assets = json.loads(path.read_text())["assets"]
+            base = f"{cog_catalog.DEFAULT_PUBLIC_BASE}/{COLLECTION_ID}/{tile}"
+            for key, asset in assets.items():
+                filename = asset["href"].removeprefix("./")
+                assert row["assets"][key]["href"] == f"{base}/{filename}"
+
 
 class TestTheThumbnail:
     def test_the_thumbnail_matches_its_own_checksum(self, committed):

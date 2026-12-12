@@ -61,6 +61,7 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
 from lst.lst_qa import (
     LST_MAX_DN,
@@ -1099,7 +1100,9 @@ def build_root_catalog(
     }
 
 
-def write_item_mirror(path: Path, items: list[dict[str, Any]]) -> Path:
+def write_item_mirror(
+    path: Path, items: list[dict[str, Any]], *, collection_url: str
+) -> Path:
     """Write the collection's items as stac-geoparquet.
 
     One range request then returns every item's metadata, in place of one HTTP
@@ -1109,7 +1112,17 @@ def write_item_mirror(path: Path, items: list[dict[str, Any]]) -> Path:
     from stac_geoparquet.arrow import parse_stac_items_to_arrow, to_parquet
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    table = parse_stac_items_to_arrow(items)
+    # A search result has no item document to resolve relative paths against.
+    # Keep the relative paths in the original items for local catalog readers.
+    rows = []
+    for item in items:
+        base = f"{collection_url}/{item['id']}/"
+        assets = {
+            key: {**asset, "href": urljoin(base, asset["href"])}
+            for key, asset in item["assets"].items()
+        }
+        rows.append({**item, "assets": assets})
+    table = parse_stac_items_to_arrow(rows)
     to_parquet(table, path)
     return path
 
@@ -1813,7 +1826,11 @@ def rebuild_collection(
         collection_dir / THUMBNAIL_FILENAME,
         [(known["bbox"], resolve(known["id"])) for known in ordered],
     )
-    mirror = write_item_mirror(collection_dir / MIRROR_FILENAME, ordered)
+    mirror = write_item_mirror(
+        collection_dir / MIRROR_FILENAME,
+        ordered,
+        collection_url=f"{public_base.rstrip('/')}/{collection_id}",
+    )
     collection = build_collection(
         collection_id,
         ordered,
